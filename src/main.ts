@@ -98,6 +98,7 @@ function veilSelection(value: string) {
 async function answerLocal() {
   state.phase = "answering";
   state.route = "local";
+  state.answerSource = "";
   state.answerRaw = "";
   state.error = "";
   render();
@@ -128,6 +129,7 @@ async function answerCloud() {
   }
   state.phase = "answering";
   state.route = "veiled-cloud";
+  state.answerSource = "";
   state.answerRaw = "";
   state.error = "";
   render();
