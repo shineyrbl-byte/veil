@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each person can read and write only their own privacy receipts.
+    // Receipts hold veiled text only; the real values never leave the browser.
+    match /users/{uid}/receipts/{receiptId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['task', 'route', 'sentText', 'veiledCount', 'kinds', 'detectSource', 'answerSource', 'at'])
+        && request.resource.data.route in ['local', 'veiled-cloud']
+        && (request.resource.data.sentText == null || request.resource.data.sentText.size() < 20000);
+      allow update, delete: if false;
+    }
+  }
+}

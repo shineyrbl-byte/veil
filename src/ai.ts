@@ -36,7 +36,6 @@ const findSchema = {
 
 let detector: GenerativeModel | null = null;
 let local: GenerativeModel | null = null;
-let cloud: GenerativeModel | null = null;
 
 function detectorModel() {
   return (detector ??= getGenerativeModel(ai, {
@@ -54,17 +53,25 @@ function localModel() {
     inCloudParams: { model: settings.cloudModel },
   }));
 }
-function cloudModel() {
-  return (cloud ??= getGenerativeModel(ai, {
-    mode: InferenceMode.ONLY_IN_CLOUD,
-    inCloudParams: {
-      model: settings.cloudModel,
-      systemInstruction:
-        "You help people understand and act on personal documents. Some details have been replaced with placeholders like [PERSON_1], [DATE_2] or [ID_1]. " +
-        "Use the placeholders exactly as written, brackets included, wherever you refer to those details. Never guess or invent the real values. " +
-        "Write clearly and kindly, in plain language, with short paragraphs or bullet points.",
-    },
-  }));
+// If the configured model is slow or unavailable on this project's tier, fall back down this list.
+const CLOUD_FALLBACKS = ["gemini-flash-lite-latest", "gemini-flash-latest"];
+const cloudModels = new Map<string, GenerativeModel>();
+function cloudModel(name = settings.cloudModel) {
+  let m = cloudModels.get(name);
+  if (!m) {
+    m = getGenerativeModel(ai, {
+      mode: InferenceMode.ONLY_IN_CLOUD,
+      inCloudParams: {
+        model: name,
+        systemInstruction:
+          "You help people understand and act on personal documents. Some details have been replaced with placeholders like [PERSON_1], [DATE_2] or [ID_1]. " +
+          "Use the placeholders exactly as written, brackets included, wherever you refer to those details. Never guess or invent the real values. " +
+          "Write clearly and kindly, in plain language, with short paragraphs or bullet points.",
+      },
+    }, { timeout: 45_000 });
+    cloudModels.set(name, m);
+  }
+  return m;
 }
 
 export type Availability = "available" | "downloadable" | "downloading" | "unavailable" | "unsupported";
@@ -100,15 +107,22 @@ export async function downloadLocal(onProgress: (p: number) => void): Promise<bo
 /** On-device only: find names, IDs and other private details in raw text. */
 export async function findPrivate(text: string): Promise<{ entities: Entity[]; source: string }> {
   const prompt =
-    "List every private detail in the text below that could identify a real person or their accounts: " +
-    "people's names, dates of birth and other personal dates, street addresses, ID, account, policy or record numbers, phone numbers, emails, " +
-    "employers or schools, and money amounts. Copy each one exactly as it appears. " +
-    "Return JSON: {\"items\":[{\"text\":\"...\",\"kind\":\"PERSON|DATE|ADDRESS|ID|PHONE|EMAIL|ORG|MONEY|OTHER\"}]}.\n\nTEXT:\n" + text;
+    "Find the details in the text below that identify a specific real person or their accounts. Only these kinds:\n" +
+    "PERSON: people's names. DATE: dates of birth and other dates tied to the person. ADDRESS: street addresses. " +
+    "ID: ID, account, policy, record or reference numbers. PHONE. EMAIL. ORG: the person's employer, school, hospital or bank. MONEY: amounts.\n" +
+    "Do NOT include medicines, doses, diagnoses, symptoms, instructions, advice, legal clauses or general wording. " +
+    "Those are needed to help the person and are not identifying. Copy each detail exactly as written, as short as possible " +
+    "(just the name or number, without labels like 'Patient:' or 'UHID:').\n" +
+    'Return JSON: {"items":[{"text":"...","kind":"PERSON|DATE|ADDRESS|ID|PHONE|EMAIL|ORG|MONEY"}]}.\n\nTEXT:\n' + text;
   const res = await detectorModel().generateContent(prompt);
   const raw = res.response.text().trim().replace(/^```(?:json)?|```$/g, "");
   const parsed = JSON.parse(raw) as { items?: { text?: string; kind?: string }[] };
   const entities = (parsed.items ?? [])
     .filter((i) => i.text && typeof i.text === "string")
+    .map((i) => ({ ...i, text: i.text!.replace(/^(?:patient|name|uhid|dob|address|consultant|account(?: holder)?|email|phone|to|from)\s*[:\-]\s*/i, "") }))
+    // A Nano quirk: it sometimes returns whole sentences or medication lines. Real identifiers are short.
+    .filter((i) => i.text.split(/\s+/).length <= (i.kind === "ADDRESS" ? 14 : 6))
+    .filter((i) => !/\b(?:mg|ml|tab\.?|tablet|cap\.?|daily|OD|BD|TDS|SOS|diet|weeks?|days?)\b/i.test(i.text) || i.kind === "DATE")
     .map((i) => ({ text: i.text!, kind: (KINDS.includes(i.kind as Kind) ? i.kind : "OTHER") as Kind, source: "model" as const }));
   return { entities, source: res.response.inferenceSource ?? "on_device" };
 }
@@ -129,14 +143,27 @@ export async function askLocal(task: string, text: string, onChunk: (s: string) 
   return { text: out, source: final.inferenceSource ?? source ?? "on_device" };
 }
 
-/** Cloud only, veiled text only. Streams the answer as it arrives. */
-export async function askCloud(task: string, veiledText: string, onChunk: (s: string) => void): Promise<{ text: string; source: string }> {
-  const stream = await cloudModel().generateContentStream(`TASK: ${task}\n\nDOCUMENT:\n${veiledText}`);
-  let out = "";
-  for await (const chunk of stream.stream) {
-    out += chunk.text();
-    onChunk(out);
+/** Cloud only, veiled text only. Streams the answer, and moves down the fallback list if a model
+ *  is unavailable, rate-limited or too slow on this project's tier. */
+export async function askCloud(task: string, veiledText: string, onChunk: (s: string) => void): Promise<{ text: string; source: string; model: string }> {
+  const prompt = `TASK: ${task}\n\nDOCUMENT:\n${veiledText}`;
+  const names = [...new Set([settings.cloudModel, ...CLOUD_FALLBACKS])];
+  let lastErr: unknown;
+  for (const name of names) {
+    let out = "";
+    try {
+      const stream = await cloudModel(name).generateContentStream(prompt);
+      for await (const chunk of stream.stream) {
+        out += chunk.text();
+        onChunk(out);
+      }
+      const final = await stream.response;
+      if (out.trim()) return { text: out, source: final.inferenceSource ?? "in_cloud", model: name };
+    } catch (e) {
+      if (out.trim()) return { text: out, source: "in_cloud", model: name }; // keep what already arrived
+      lastErr = e;
+      console.warn(`Veil: ${name} failed, trying the next model`, e);
+    }
   }
-  const final = await stream.response;
-  return { text: out, source: final.inferenceSource ?? "in_cloud" };
+  throw lastErr instanceof Error ? lastErr : new Error("No cloud model answered.");
 }

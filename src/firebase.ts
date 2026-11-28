@@ -39,7 +39,7 @@ export function whenSignedIn(): Promise<User | null> {
 }
 
 // Remote Config: lets us change the cloud model or the on-device routing limit without a release.
-export const settings = { cloudModel: "gemini-2.5-flash", localWordLimit: 180 };
+export const settings = { cloudModel: "gemini-flash-lite-latest", localWordLimit: 180 };
 export async function loadSettings() {
   try {
     const rc = getRemoteConfig(app);
