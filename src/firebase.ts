@@ -46,8 +46,10 @@ export async function loadSettings() {
     rc.settings.minimumFetchIntervalMillis = 60 * 60 * 1000;
     rc.defaultConfig = { cloud_model: settings.cloudModel, local_word_limit: settings.localWordLimit };
     await fetchAndActivate(rc);
-    settings.cloudModel = getValue(rc, "cloud_model").asString() || settings.cloudModel;
-    settings.localWordLimit = getValue(rc, "local_word_limit").asNumber() || settings.localWordLimit;
+    // Only take values set in the Remote Config console, not stale cached defaults
+    const model = getValue(rc, "cloud_model"), limit = getValue(rc, "local_word_limit");
+    if (model.getSource() === "remote" && model.asString()) settings.cloudModel = model.asString();
+    if (limit.getSource() === "remote" && limit.asNumber()) settings.localWordLimit = limit.asNumber();
   } catch {
     /* offline or not configured: keep defaults */
   }
