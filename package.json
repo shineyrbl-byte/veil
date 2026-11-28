@@ -1,0 +1,22 @@
+{
+  "name": "veil",
+  "version": "1.0.0",
+  "description": "Veil: ask the cloud without telling it who you are. Hybrid on-device + cloud AI with Firebase AI Logic.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.ts",
+    "deploy": "npm run build && firebase deploy"
+  },
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "firebase": "^13.4.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  },
+  "private": true
+}
