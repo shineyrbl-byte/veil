@@ -27,14 +27,19 @@ export const KIND_LABEL: Record<Kind, string> = {
  */
 const RULES: { kind: Kind; re: RegExp }[] = [
   { kind: "EMAIL", re: /\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g },
-  { kind: "PHONE", re: /(?<![\w])(?:\+?\d{1,3}[\s-]?)?(?:\(\d{2,4}\)[\s-]?)?\d{3,5}[\s-]?\d{3,4}[\s-]?\d{0,4}(?![\w])/g },
+  // IDs before phones, so a long account number is labelled as an ID
   // Aadhaar (1234 5678 9012), SSN (123-45-6789), PAN (ABCDE1234F), and labelled IDs/record numbers
   { kind: "ID", re: /\b\d{4}\s\d{4}\s\d{4}\b|\b\d{3}-\d{2}-\d{4}\b|\b[A-Z]{5}\d{4}[A-Z]\b/g },
-  { kind: "ID", re: /\b(?:MRN|UHID|ID|No\.?|Number|Ref(?:erence)?|Account|A\/c|Policy|Case|Emp(?:loyee)?\s?ID|Roll)[:#.\s]*([A-Z0-9][A-Z0-9-/]{3,})/gi },
-  { kind: "DATE", re: /\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b|\b\d{1,2}(?:st|nd|rd|th)?\s(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?,?\s\d{4}\b|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s\d{1,2},?\s\d{4}\b/g },
+  { kind: "ID", re: /\b(?:MRN|UHID|ID|No|Number|Ref(?:erence)?|Account|A\/c|Policy|Case|CRN|Emp(?:loyee)?\s?ID|Roll)\b[:#.\s]+([A-Z0-9][A-Z0-9-/]{3,})/gi },
+  { kind: "ID", re: /\b(?:ending|ending in|xx+)\s?(\d{4})\b/gi },
+  { kind: "PHONE", re: /(?<![\w])(?:\+?\d{1,3}[\s-]?)?(?:\(\d{2,4}\)[\s-]?)?\d{3,5}[\s-]?\d{3,4}[\s-]?\d{0,4}(?![\w])/g },
+  { kind: "DATE", re: /\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b|\b\d{1,2}(?:st|nd|rd|th)?\s(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?(?:,?\s\d{4})?\b|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s\d{1,2}(?:,?\s\d{4})?\b/g },
   { kind: "MONEY", re: /(?:₹|Rs\.?|INR|\$|USD|£|€)\s?\d[\d,]*(?:\.\d+)?/g },
-  // Titles followed by capitalised words: Dr. Ananya Rao, Mrs Priya Sharma, Mr. John O'Neil
-  { kind: "PERSON", re: /\b(?:Dr|Mr|Mrs|Ms|Miss|Prof|Shri|Smt|Sri)\.?\s+([A-Z][a-zA-Z'’-]+(?:\s+[A-Z][a-zA-Z'’-]+){0,2})/g },
+  // "Address: ..." to the end of the line, and street-address lines ending in an Indian PIN or US ZIP
+  { kind: "ADDRESS", re: /\bAddress\s*[:\-]\s*([^\n]{6,})/gi },
+  { kind: "ADDRESS", re: /^(?=[^\n]*\d)[^\n]{8,}?,\s?[^\n]*?\b\d{6}\b/gm },
+  // Titles followed by capitalised words on the same line: Dr. Ananya Rao, Mrs Priya Sharma, Adv. Sunita Desai
+  { kind: "PERSON", re: /\b(?:Dr|Mr|Mrs|Ms|Miss|Prof|Shri|Smt|Sri|Adv)\.?[ \t]+([A-Z][a-zA-Z'’-]+(?:[ \t]+[A-Z][a-zA-Z'’-]+){0,2})/g },
 ];
 
 /** Values the rules find. For labelled patterns (capture group) only the value is kept. */
@@ -44,6 +49,7 @@ export function ruleEntities(text: string): Entity[] {
     for (const m of text.matchAll(re)) {
       const value = (m[1] ?? m[0]).trim();
       if (kind === "PHONE" && value.replace(/\D/g, "").length < 8) continue; // too short to be a phone number
+      if (kind === "ID" && !/\d/.test(value)) continue; // IDs have digits; "NOTICE" isn't one
       if (value.length >= 3) out.push({ text: value, kind, source: "rule" });
     }
   }
@@ -63,7 +69,16 @@ export function mergeEntities(text: string, lists: Entity[][]): Entity[] {
     }
   }
   const all = [...seen.values()].sort((a, b) => b.text.length - a.text.length);
-  return all.filter((e, i) => !all.slice(0, i).some((longer) => longer.text.includes(e.text) && longer.kind === e.kind));
+  // Drop a shorter value only if it never appears outside the longer values that contain it
+  return all.filter((e, i) => {
+    const longer = all.slice(0, i).filter((l) => l.text.includes(e.text));
+    if (!longer.length) return true;
+    // "Ananya" inside "Ananya Rao" is the same person: veil() gives the first name the same placeholder
+    if (e.kind === "PERSON" && longer.some((l) => l.kind === "PERSON")) return false;
+    let rest = text;
+    for (const l of longer) rest = rest.split(l.text).join(" ");
+    return rest.includes(e.text);
+  });
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -86,7 +101,7 @@ export function veil(text: string, entities: Entity[]): VeilResult {
   }
   // A person's first name alone also gets their placeholder ("Ananya" after "Ananya Rao")
   for (const item of list.filter((x) => x.kind === "PERSON" && x.text.includes(" "))) {
-    for (const part of item.text.split(/\s+/).filter((p) => p.length > 2 && /^[A-Z]/.test(p))) {
+    for (const part of item.text.split(/\s+/).filter((p) => /^[A-Z][a-z][a-z'’-]+$/.test(p) && !NOT_NAMES.has(p.toLowerCase()))) {
       veiled = veiled.replace(new RegExp(`(?<![\\w\\[])${escape(part)}(?![\\w])`, "g"), item.placeholder);
     }
   }
@@ -111,4 +126,30 @@ export function leaks(veiled: string): Entity[] {
 /** Which placeholders the cloud answer used, to show the user how their details were handled. */
 export function usedPlaceholders(answer: string, vault: Map<string, string>): string[] {
   return [...vault.keys()].filter((ph) => answer.toUpperCase().includes(ph.slice(1, -1)));
+}
+
+// Words that are often capitalised but aren't names
+const NOT_NAMES = new Set(
+  ("the a an and or of to for in on at by with from as is are was were be this that these those dear regards sincerely thanks thank yours " +
+  "patient doctor hospital medical centre center clinic summary discharge diagnosis medication advice review notice date subject ref policy " +
+  "account bank branch card email phone address contact emergency insurance owner flat apartment apartments residency road street main " +
+  "employee team data client project sprint hr manager department to: re: january february march april may june july august september " +
+  "october november december monday tuesday wednesday thursday friday saturday sunday tab tablet mg od bd sos opd lft india goa bengaluru " +
+  "mangaluru panaji mumbai delhi chennai hyderabad pune kolkata online slack whatsapp customer care complaint security deposit maintenance " +
+  "acute post diet wound return medication sea breeze apartments health star kasturba gastroenterology koramangala leave licence agreement adv").split(" "),
+);
+
+/**
+ * A fallback for devices without an on-device model: pairs of capitalised words in the middle of
+ * a sentence ("reporting to Arjun Mehta") are probably a person's name.
+ */
+export function nameGuesses(text: string): Entity[] {
+  const out: Entity[] = [];
+  const re = /(?<![\w'’])([A-Z][a-z][a-z'’-]*(?:[ \t]+[A-Z][a-z][a-z'’-]*){1,2})(?=[\s,.;:)'’]|$)/gm;
+  for (const m of text.matchAll(re)) {
+    const words = m[1].split(/\s+/);
+    if (words.some((w) => NOT_NAMES.has(w.toLowerCase().replace(/['’]s$/, "")))) continue;
+    out.push({ text: m[1], kind: "PERSON", source: "rule" });
+  }
+  return out;
 }

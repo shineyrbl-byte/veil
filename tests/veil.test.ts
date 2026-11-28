@@ -57,3 +57,22 @@ test("round trip: veil then unveil gives back the original", () => {
   const r = veil(letter, ents);
   assert.equal(unveil(r.veiled, r.vault), letter);
 });
+
+import { nameGuesses } from "../src/veil.ts";
+import { SAMPLES } from "../src/samples.ts";
+
+test("name guesses find mid-sentence names but not ordinary capitalised words", () => {
+  const found = nameGuesses("I report to Arjun Mehta, and Sana Qureshi saw it. Kasturba Medical Centre.").map((e) => e.text);
+  assert.ok(found.includes("Arjun Mehta"));
+  assert.ok(found.includes("Sana Qureshi"));
+  assert.ok(!found.some((f) => f.includes("Medical")));
+});
+
+test("every sample: rules alone leave no obvious identifier behind", () => {
+  for (const s of SAMPLES) {
+    const r = veil(s.text, mergeEntities(s.text, [ruleEntities(s.text), nameGuesses(s.text)]));
+    assert.equal(leaks(r.veiled).length, 0, `${s.id}: ${leaks(r.veiled).map((e) => e.text).join(", ")}`);
+    assert.ok(r.entities.length >= 4, `${s.id} veiled only ${r.entities.length}`);
+    assert.equal(unveil(r.veiled, r.vault).length > 0, true);
+  }
+});
