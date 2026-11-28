@@ -2,6 +2,8 @@
 
 **Ask the cloud without telling it who you are.**
 
+> ✅ **Submitted to #BuildHybridAI 2026** (Web / Chrome) on 28 Nov 2026.
+
 **▶ Live: https://veil-hybrid-3b8d.web.app** · **🎬 Demo video: https://youtu.be/KuJKYFPznso** (Chrome; Gemini Nano is used when available) · #BuildHybridAI 2026 · Web (Chrome)
 
 People paste doctor's letters, legal notices, HR complaints and bank disputes into cloud AI every day, because the cloud models are the smart ones. Veil splits the work by sensitivity using **Firebase AI Logic hybrid inference**:
@@ -25,6 +27,16 @@ Short tasks can run **fully on device** (`PREFER_ON_DEVICE`; if the SDK would fa
 - **Authentication** (anonymous) + **Firestore**: a "privacy receipt" per request, storing veiled text only (`firestore.rules` restricts each user to their own receipts).
 - **Remote Config**: cloud model name and on-device routing limit, with a model fallback chain.
 - **Hosting**.
+
+## Meeting the main technology requirement
+- **Firebase AI Logic is imported and called at runtime** in [`src/ai.ts`](src/ai.ts): `getAI` + `getGenerativeModel` with three `InferenceMode`s (`ONLY_ON_DEVICE`, `PREFER_ON_DEVICE`, `ONLY_IN_CLOUD`).
+- **Gemini Nano on Chrome** handles detection and short answers. **Gemini in the cloud** works on veiled text only.
+- **App Check** is enforced (debug token for judging, reCAPTCHA v3 supported). **Auth**, **Firestore**, **Remote Config** and **Hosting** are used as described above.
+
+## Demo
+[![Watch the demo](https://img.youtube.com/vi/KuJKYFPznso/hqdefault.jpg)](https://youtu.be/KuJKYFPznso)
+
+The video was produced from real screen captures of the live app, with a synthesized English voiceover and burned-in captions (pipeline in [`video/`](video/)).
 
 ## Run it
 ```bash

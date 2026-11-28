@@ -1,5 +1,7 @@
 # Devpost submission: #BuildHybridAI 2026
 
+> ✅ Submitted 28 Nov 2026 (platform: Web / Chrome).
+
 Paste-ready, in first person. Platform: **Web (Chrome)**.
 
 ## Project name
@@ -82,3 +84,11 @@ I built Veil with Claude Code as a coding assistant. It helped write and test th
 | 2:20–2:30 | Architecture strip at the top | "Three inference modes, one SDK: Firebase AI Logic. Veil: ask the cloud without telling it who you are." |
 
 YouTube title: **Veil: ask the cloud without telling it who you are (Firebase AI Logic hybrid inference)**
+
+## Main technology requirement (as submitted)
+Veil's AI runs entirely on Firebase AI Logic hybrid inference (`firebase/ai`, Gemini Developer API backend), imported and called at runtime in `src/ai.ts`:
+1. `ONLY_ON_DEVICE` (Gemini Nano in Chrome) detects private details in raw text, with JSON-Schema-constrained output. It never falls back to the cloud.
+2. `PREFER_ON_DEVICE` answers short tasks locally. `inferenceSource` is checked on every chunk, and the request aborts if it would come from the cloud.
+3. `ONLY_IN_CLOUD` (Gemini Flash-Lite) works on veiled text only, keeping placeholders verbatim; the real values are restored locally.
+
+Supporting products: App Check, anonymous Auth + Firestore (privacy receipts, owner-only rules), Remote Config (model and routing limit), Hosting.
