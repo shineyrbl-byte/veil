@@ -2,7 +2,7 @@
 
 **Ask the cloud without telling it who you are.**
 
-**▶ Live: https://veil-hybrid-3b8d.web.app** (Chrome; Gemini Nano is used when available) · #BuildHybridAI 2026 · Web (Chrome)
+**▶ Live: https://veil-hybrid-3b8d.web.app** · **🎬 Demo video: https://youtu.be/KuJKYFPznso** (Chrome; Gemini Nano is used when available) · #BuildHybridAI 2026 · Web (Chrome)
 
 People paste doctor's letters, legal notices, HR complaints and bank disputes into cloud AI every day, because the cloud models are the smart ones. Veil splits the work by sensitivity using **Firebase AI Logic hybrid inference**:
 

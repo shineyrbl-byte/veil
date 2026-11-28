@@ -11,7 +11,7 @@ Paste a private document. Gemini Nano veils the names and IDs on your device, Ge
 ## Links
 - Live app: https://veil-hybrid-3b8d.web.app
 - Code: https://github.com/shineyrbl-byte/veil
-- Video: [YouTube link]
+- Video: https://youtu.be/KuJKYFPznso
 
 ## Description (Markdown)
 
