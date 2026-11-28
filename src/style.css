@@ -118,6 +118,7 @@ mark.allowed { background: transparent; outline: 1.5px dashed var(--muted); text
 .answer-body { font-size: 0.98rem; }
 .answer-body p { margin: 0 0 10px; }
 .answer-body ul, .answer-body ol { margin: 0 0 10px; padding-left: 1.3rem; }
+.answer-body hr { border: none; border-top: 1px solid var(--line); margin: 14px 0; }
 .answer-body h4 { margin: 14px 0 6px; font-size: 1rem; }
 mark.restored { cursor: help; text-decoration: none; }
 .caret { display: inline-block; width: 8px; height: 1em; background: var(--accent); vertical-align: text-bottom; animation: blink 1s steps(2) infinite; }

@@ -207,6 +207,7 @@ function md(src: string): string {
       if (list !== want) { close(); html += `<${want}>`; list = want; }
       html += `<li>${(b ?? n)![1]}</li>`;
     } else if (h) { close(); html += `<h4>${h[1]}</h4>`; }
+    else if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { close(); html += "<hr>"; }
     else if (!line.trim()) { close(); }
     else { close(); html += `<p>${line}</p>`; }
   }

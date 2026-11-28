@@ -13,8 +13,11 @@ People paste doctor's letters, legal notices, HR complaints and bank disputes in
 
 Short tasks can run **fully on device** (`PREFER_ON_DEVICE`; if the SDK would fall back to the cloud, Veil stops rather than send raw text). Offline, it's local-only.
 
-![Paste](docs/1-paste.jpg)
-![Review what leaves your device](docs/2-review.jpg)
+![Review what leaves your device](docs/gallery/2-review.png)
+
+| Answer with your details restored on device | What the cloud actually saw | Privacy receipt |
+|---|---|---|
+| <img src="docs/3-answer-restored.jpg" width="300"> | <img src="docs/4-what-the-cloud-wrote.jpg" width="300"> | <img src="docs/5-receipt.jpg" width="300"> |
 
 ## Firebase products
 - **AI Logic** hybrid inference: three modes, each chosen on purpose (`src/ai.ts`); `inferenceSource` is shown to the user.
