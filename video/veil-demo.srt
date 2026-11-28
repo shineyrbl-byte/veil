@@ -1,0 +1,100 @@
+1
+00:00:03,000 --> 00:00:07,532
+People paste their most private documents into AI chatbots every day:
+
+2
+00:00:07,532 --> 00:00:10,619
+hospital letters, legal notices, bank disputes.
+
+3
+00:00:10,619 --> 00:00:15,347
+Veil lets you use a powerful cloud model without telling it who you are.
+
+4
+00:00:15,347 --> 00:00:28,784
+Here's a hospital discharge summary. When I click Veil it, Gemini Nano runs right here on my device, through Firebase AI Logic in only-on-device mode, so this raw text can never fall back to the cloud.
+
+5
+00:00:28,784 --> 00:00:32,214
+On the left is my text. It never leaves this browser.
+
+6
+00:00:32,214 --> 00:00:35,320
+On the right is exactly what the cloud will see.
+
+7
+00:00:35,320 --> 00:00:43,345
+Names, ID numbers, dates and the address became placeholders, but the diagnosis, medicines and instructions are still there.
+
+8
+00:00:43,345 --> 00:00:49,867
+I'm in control. Clicking a highlight sends it as-is, and Veil warns me that it still looks identifying.
+
+9
+00:00:49,867 --> 00:00:51,767
+One more click veils it again.
+
+10
+00:00:51,767 --> 00:00:56,319
+Now I send the veiled text to Gemini in the cloud, in only-in-cloud mode.
+
+11
+00:00:56,319 --> 00:01:01,059
+The answer streams back, and on my device Veil puts my real details back in.
+
+12
+00:01:01,059 --> 00:01:04,364
+Every highlighted name and date was restored locally.
+
+13
+00:01:04,364 --> 00:01:11,436
+Gemini explains the diagnosis, lists every medicine and dose, and tells me exactly what to do at home.
+
+14
+00:01:11,436 --> 00:01:14,514
+This toggle shows what the cloud actually wrote.
+
+15
+00:01:14,514 --> 00:01:18,426
+It only ever saw placeholders like DATE three and PERSON one.
+
+16
+00:01:18,426 --> 00:01:19,837
+Never the real values.
+
+17
+00:01:19,837 --> 00:01:23,332
+Every request gets a privacy receipt in Firestore:
+
+18
+00:01:23,332 --> 00:01:27,107
+characters sent, details veiled, and real values sent:
+
+19
+00:01:27,107 --> 00:01:30,813
+zero. The receipt itself stores only the veiled text.
+
+20
+00:01:30,813 --> 00:01:34,094
+For short tasks I don't need the cloud at all.
+
+21
+00:01:34,094 --> 00:01:35,663
+Here's a bank dispute.
+
+22
+00:01:35,663 --> 00:01:42,779
+With Answer on this device only, Gemini Nano writes the complaint letter locally, using prefer-on-device mode.
+
+23
+00:01:42,779 --> 00:01:48,212
+If the SDK would ever answer from the cloud, Veil stops before any raw text is sent.
+
+24
+00:01:48,212 --> 00:01:55,633
+Sent to the cloud: nothing. Three inference modes, one Firebase AI Logic SDK, protected by App Check.
+
+25
+00:01:55,633 --> 00:01:59,380
+Veil: ask the cloud without telling it who you are.
+

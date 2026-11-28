@@ -1,0 +1,11 @@
+People paste their most private documents into AI chatbots every day: hospital letters, legal notices, bank disputes. Veil lets you use a powerful cloud model without telling it who you are.
+Here's a hospital discharge summary. When I click Veil it, Gemini Nano runs right here on my device, through Firebase A.I. Logic in only-on-device mode, so this raw text can never fall back to the cloud.
+On the left is my text. It never leaves this browser. On the right is exactly what the cloud will see. Names, I.D. numbers, dates and the address became placeholders, but the diagnosis, medicines and instructions are still there.
+I'm in control. Clicking a highlight sends it as-is, and Veil warns me that it still looks identifying. One more click veils it again.
+Now I send the veiled text to Gemini in the cloud, in only-in-cloud mode. The answer streams back, and on my device Veil puts my real details back in. Every highlighted name and date was restored locally.
+Gemini explains the diagnosis, lists every medicine and dose, and tells me exactly what to do at home.
+This toggle shows what the cloud actually wrote. It only ever saw placeholders like DATE three and PERSON one. Never the real values.
+Every request gets a privacy receipt in Firestore: characters sent, details veiled, and real values sent: zero. The receipt itself stores only the veiled text.
+For short tasks I don't need the cloud at all. Here's a bank dispute.
+With Answer on this device only, Gemini Nano writes the complaint letter locally, using prefer-on-device mode. If the S.D.K. would ever answer from the cloud, Veil stops before any raw text is sent.
+Sent to the cloud: nothing. Three inference modes, one Firebase A.I. Logic S.D.K., protected by App Check. Veil: ask the cloud without telling it who you are.

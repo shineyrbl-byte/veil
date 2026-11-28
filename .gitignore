@@ -5,3 +5,11 @@ dist
 .env.local
 .firebase
 *.log
+video/*.jpg
+video/*.aiff
+video/*.wav
+video/*.mp4
+video/cards/
+video/chk_*
+video/list.txt
+video/audio.txt
